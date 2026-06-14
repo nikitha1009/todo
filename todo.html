@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced To-Do List Application</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    background:#f4f6f9;
+    padding:30px;
+}
+
+.container{
+    max-width:1000px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+    color:#333;
+}
+
+.form-container{
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 2px 10px rgba(0,0,0,0.1);
+    margin-bottom:20px;
+}
+
+input, textarea, select{
+    width:100%;
+    padding:10px;
+    margin:10px 0;
+    border:1px solid #ccc;
+    border-radius:5px;
+}
+
+button{
+    padding:10px 15px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+.add-btn{
+    background:#007bff;
+    color:white;
+}
+
+.filter-section{
+    display:flex;
+    gap:10px;
+    margin-bottom:20px;
+}
+
+.task-container{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:15px;
+}
+
+.task{
+    background:white;
+    padding:15px;
+    border-radius:10px;
+    box-shadow:0 2px 10px rgba(0,0,0,0.1);
+}
+
+.task h3{
+    margin-bottom:10px;
+}
+
+.task p{
+    margin-bottom:10px;
+}
+
+.status{
+    padding:5px 10px;
+    border-radius:15px;
+    color:white;
+    font-size:12px;
+}
+
+.pending{
+    background:orange;
+}
+
+.progress{
+    background:blue;
+}
+
+.completed{
+    background:green;
+}
+
+.actions{
+    margin-top:10px;
+    display:flex;
+    gap:10px;
+}
+
+.edit{
+    background:#ffc107;
+}
+
+.delete{
+    background:#dc3545;
+    color:white;
+}
+
+.pagination{
+    margin-top:20px;
+    text-align:center;
+}
+
+.pagination button{
+    margin:5px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Advanced To-Do List Application</h1>
+
+<div class="form-container">
+
+<input type="text" id="title" placeholder="Task Title">
+
+<textarea id="description" placeholder="Task Description"></textarea>
+
+<select id="status">
+<option value="Pending">Pending</option>
+<option value="In-Progress">In-Progress</option>
+<option value="Completed">Completed</option>
+</select>
+
+<button class="add-btn" onclick="saveTask()">
+Add Task
+</button>
+
+</div>
+
+<div class="filter-section">
+
+<select id="filterStatus" onchange="renderTasks()">
+<option value="All">All</option>
+<option value="Pending">Pending</option>
+<option value="In-Progress">In-Progress</option>
+<option value="Completed">Completed</option>
+</select>
+
+<select id="sortBy" onchange="renderTasks()">
+<option value="newest">Newest</option>
+<option value="oldest">Oldest</option>
+<option value="title">Title</option>
+</select>
+
+</div>
+
+<div id="taskContainer" class="task-container"></div>
+
+<div class="pagination" id="pagination"></div>
+
+</div>
+
+<script>
+
+let tasks = [];
+let editIndex = -1;
+
+let currentPage = 1;
+const tasksPerPage = 4;
+
+function saveTask(){
+
+    const title =
+        document.getElementById("title").value.trim();
+
+    const description =
+        document.getElementById("description").value.trim();
+
+    const status =
+        document.getElementById("status").value;
+
+    if(title === ""){
+        alert("Title is required");
+        return;
+    }
+
+    const task = {
+        title,
+        description,
+        status,
+        createdAt:new Date()
+    };
+
+    if(editIndex === -1){
+        tasks.push(task);
+    }
+    else{
+        tasks[editIndex] = task;
+        editIndex = -1;
+    }
+
+    clearForm();
+    renderTasks();
+}
+
+function clearForm(){
+    document.getElementById("title").value="";
+    document.getElementById("description").value="";
+    document.getElementById("status").value="Pending";
+}
+
+function editTask(index){
+
+    const task = tasks[index];
+
+    document.getElementById("title").value =
+        task.title;
+
+    document.getElementById("description").value =
+        task.description;
+
+    document.getElementById("status").value =
+        task.status;
+
+    editIndex = index;
+}
+
+function deleteTask(index){
+
+    if(confirm("Delete this task?")){
+        tasks.splice(index,1);
+        renderTasks();
+    }
+}
+
+function renderTasks(){
+
+    let filteredTasks = [...tasks];
+
+    const filter =
+        document.getElementById("filterStatus").value;
+
+    const sortBy =
+        document.getElementById("sortBy").value;
+
+    if(filter !== "All"){
+        filteredTasks =
+            filteredTasks.filter(
+                task => task.status === filter
+            );
+    }
+
+    if(sortBy === "title"){
+        filteredTasks.sort(
+            (a,b)=>a.title.localeCompare(b.title)
+        );
+    }
+
+    if(sortBy === "newest"){
+        filteredTasks.sort(
+            (a,b)=>b.createdAt-a.createdAt
+        );
+    }
+
+    if(sortBy === "oldest"){
+        filteredTasks.sort(
+            (a,b)=>a.createdAt-b.createdAt
+        );
+    }
+
+    const start =
+        (currentPage-1)*tasksPerPage;
+
+    const end =
+        start + tasksPerPage;
+
+    const paginatedTasks =
+        filteredTasks.slice(start,end);
+
+    const container =
+        document.getElementById("taskContainer");
+
+    container.innerHTML = "";
+
+    paginatedTasks.forEach((task)=>{
+
+        const originalIndex =
+            tasks.indexOf(task);
+
+        let statusClass = "pending";
+
+        if(task.status==="In-Progress")
+            statusClass="progress";
+
+        if(task.status==="Completed")
+            statusClass="completed";
+
+        container.innerHTML += `
+        <div class="task">
+
+            <h3>${task.title}</h3>
+
+            <p>${task.description}</p>
+
+            <span class="status ${statusClass}">
+                ${task.status}
+            </span>
+
+            <div class="actions">
+
+                <button
+                    class="edit"
+                    onclick="editTask(${originalIndex})">
+                    Edit
+                </button>
+
+                <button
+                    class="delete"
+                    onclick="deleteTask(${originalIndex})">
+                    Delete
+                </button>
+
+            </div>
+
+        </div>
+        `;
+    });
+
+    renderPagination(filteredTasks.length);
+}
+
+function renderPagination(totalTasks){
+
+    const pages =
+        Math.ceil(totalTasks/tasksPerPage);
+
+    const pagination =
+        document.getElementById("pagination");
+
+    pagination.innerHTML = "";
+
+    for(let i=1;i<=pages;i++){
+
+        pagination.innerHTML += `
+        <button onclick="changePage(${i})">
+            ${i}
+        </button>
+        `;
+    }
+}
+
+function changePage(page){
+    currentPage = page;
+    renderTasks();
+}
+
+renderTasks();
+
+</script>
+
+</body>
+</html>
